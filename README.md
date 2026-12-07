@@ -32,11 +32,18 @@ tiepai-analysis/
     build_charts.py        从 9 个《代码图表》docx 重建 data/charts.json（仅重建时需要 Python 3）
   data/
     charts.json            9 张代码图表的三号码组合映射（164 KB）
-  plugin/                  完整的 MiniMax Plugin 包（供插件市场上架用）
+  .minimax-plugin/plugin.json   Plugin 清单（仓库根目录即一个完整 Plugin 包）
+  icon.png                       Plugin 图标
+  skills/tiepai-analysis/        技能在 Plugin 包内的副本（与根目录技能同一份内容）
+  plugin/                        同一份 Plugin 包再放一份在子目录，便于按“Plugin 子目录”方式导入
     .minimax-plugin/plugin.json
     icon.png
-    skills/tiepai-analysis/  （同上技能的 Plugin 版副本）
+    skills/tiepai-analysis/
 ```
+
+> 仓库根目录同时满足两种形态：根目录有 `SKILL.md`（可直接当技能装），也有
+> `.minimax-plugin/plugin.json`（可直接当 Plugin 装）。`skills/tiepai-analysis/` 与根目录的
+> 技能文件是同一份内容的两份拷贝，改动时需同步。
 
 ## 怎么用
 
@@ -56,7 +63,7 @@ https://github.com/<你的账号>/tiepai-analysis
 在官方投稿表单里选择 **来源类型 = GitHub**，填写：
 
 - 公开仓库根地址：`https://github.com/<你的账号>/tiepai-analysis`
-- Plugin 子目录：`plugin`
+- Plugin 子目录：留空即可（根目录就是 Plugin 包）；若表单必填，填 `plugin` 也可以
 
 并把「启用端」勾上**云端**，这样审核通过后云端会话也能使用。
 
