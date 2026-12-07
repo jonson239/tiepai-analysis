@@ -69,14 +69,12 @@ function runSegments(flags, minStreak) {
   return segs;
 }
 
+// 固定三段（前/中/后），短批次时后段可能为空段；空段仍占一列，保证报告列数与校验口径一致
 function segmentBounds(n) {
   if (n < 50) return [];
   const frontEnd = Math.min(100, n);
   const midEnd = Math.min(200, n);
-  const segs = [['前段', 0, frontEnd]];
-  if (midEnd > frontEnd) segs.push(['中段', frontEnd, midEnd]);
-  if (n > midEnd) segs.push(['后段', midEnd, n]);
-  return segs;
+  return [['前段', 0, frontEnd], ['中段', frontEnd, midEnd], ['后段', midEnd, n]];
 }
 
 function mechTrend(sc) {
@@ -193,6 +191,7 @@ function render(periods, tops, segs, topN, pstyle) {
     A('二、前中后段走势与密集度分析：');
     A('');
     for (const [name, s, e] of segs) {
+      if (e <= s) continue;
       const gidx = t.tiepan.map((x, k) => [x, k]).filter(([x]) => s <= x[0] && x[0] < e);
       A(`${name}（${P(periods[s])}–${P(periods[e - 1])} 期，${e - s} 期）：拿到 ${gidx.length} 个铁牌  `);
       for (let gi = 0; gi < gidx.length; gi++) {
@@ -269,8 +268,8 @@ async function main() {
       const cnt = r.tiepan.filter(([x]) => s <= x && x < e).length;
       const succ = r.flags.slice(s, e).reduce((a, b) => a + (b ? 1 : 0), 0);
       return {
-        segment: name, range: `${periods[s].slice(-5)}–${periods[e - 1].slice(-5)}`,
-        periods: e - s, tiepan: cnt, success: succ, rate: +(succ / (e - s)).toFixed(4),
+        segment: name, range: e > s ? `${periods[s].slice(-5)}–${periods[e - 1].slice(-5)}` : '（空段）',
+        periods: e - s, tiepan: cnt, success: succ, rate: e > s ? +(succ / (e - s)).toFixed(4) : 0,
         tiepan_periods: r.tiepan.filter(([x, y, L]) => s <= x && x < e).reduce((sum, z) => sum + z[2], 0),
       };
     });
@@ -320,7 +319,7 @@ async function main() {
       chart: chartNo, window,
       periods: { count: periods.length, first: periods[0], last: periods[periods.length - 1] },
       min_streak: minStreak,
-      segments: segs.map(([nm, s, e]) => ({ name: nm, start: periods[s], end: periods[e - 1], periods: e - s })),
+      segments: segs.map(([nm, s, e]) => ({ name: nm, start: periods[Math.min(s, periods.length - 1)], end: periods[Math.max(0, Math.min(e - 1, periods.length - 1))], periods: e - s })),
       top: tops,
       top_by_success: boards[300].slice(0, topN),
       top_by_success_100: boards[100].slice(0, topN),
