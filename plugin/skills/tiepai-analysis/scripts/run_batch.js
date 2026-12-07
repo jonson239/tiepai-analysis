@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // run_batch.js — 代码图表铁牌分析：一键跑完整批次
-// 用法: node run_batch.js --chart 3 --rows 300 --top 5 --out-dir "<workspace>" [--refresh]
+// 用法: node run_batch.js --chart 3 --rows 300 --top 5 --out-dir "<workspace>" [--reuse-draws]
 // 步骤: tiepan -> fill_momentum_c<N>.js(可选) -> heat_report -> bet_list -> verify -> render_viz_page
 const fs = require('fs');
 const os = require('os');
@@ -26,7 +26,7 @@ if (!chart || chart < 1 || chart > 9) {
 const rows = Number(args.rows || 300);
 const top = Number(args.top || 5);
 const outDir = args['out-dir'] || process.cwd();
-const refresh = args.refresh === 'true';
+const reuse = args['reuse-draws'] === 'true';
 
 const T = os.tmpdir();
 const draws = path.join(T, 'c' + chart + '_draws.json');
@@ -40,18 +40,20 @@ const run = (script, a) => {
 // 1) 拉数 + 统计 + 报告骨架
 const tiepanArgs = ['--chart', String(chart), '--rows', String(rows), '--top', String(top),
   '--out', report, '--pack', pack];
-if (refresh || !fs.existsSync(draws)) tiepanArgs.push('--save-draws', draws);
-else tiepanArgs.push('--draws-file', draws);
+// 默认每次都联网取最新开奖；--reuse-draws 才复用本地文件。
+// 两种情况都写 --save-draws，保证 draws 文件里的期数与报告窗口完全一致（verify 会按文件复算）。
+if (reuse && fs.existsSync(draws)) tiepanArgs.push('--draws-file', draws);
+tiepanArgs.push('--save-draws', draws);
 run('tiepan.js', tiepanArgs);
 
-// 2) 填总趋势列 + 5 段势头总结（本图表/批次专用脚本）
-const fill = path.join(SCRIPTS, 'fill_momentum_c' + chart + '.js');
+// 2) 填总趋势列 + 5 段势头总结（通用脚本，按当前 pack 现算）
+const fill = path.join(SCRIPTS, 'fill_momentum.js');
 let momentumFilled = true;
 if (fs.existsSync(fill)) {
-  run(path.basename(fill), []);
+  run('fill_momentum.js', ['--chart', String(chart)]);
 } else {
   momentumFilled = false;
-  console.warn('[warn] 缺少 ' + path.basename(fill) + '：总趋势列仍是机械标签，{{MOMENTUM_n}} 占位符未填。');
+  console.warn('[warn] 缺少 fill_momentum.js：总趋势列仍是机械标签，{{MOMENTUM_n}} 占位符未填。');
 }
 
 // 3) 升温章节 + 4) 下注清单
@@ -88,6 +90,5 @@ console.log('report -> ' + report);
 console.log('page   -> ' + pagePath);
 if (!momentumFilled) {
   console.log('');
-  console.log('下一步：写 scripts/fill_momentum_c' + chart + '.js（照抄 fill_momentum_c1.js，改 TREND/MOM 两张表），');
-  console.log('然后重跑本脚本，或只跑：node fill_momentum_c' + chart + '.js && node heat_report.js … && node bet_list.js … && node verify.js …');
+  console.log('下一步：补上 scripts/fill_momentum.js，或手填 {{MOMENTUM_n}} 后重跑 verify。');
 }

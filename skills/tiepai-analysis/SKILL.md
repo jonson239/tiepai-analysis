@@ -40,10 +40,9 @@ $T = $env:TEMP
 & $node "$S\run_batch.js" --chart <N> --rows 300 --top 5 --out-dir "<当前会话工作区>"
 ```
 
-它按固定顺序跑完：tiepan → fill_momentum_c<N>.js → heat_report → bet_list → verify → render_viz_page，
+它按固定顺序跑完：tiepan → fill_momentum.js → heat_report → bet_list → verify → render_viz_page，
 并自动删掉同图表的旧名页面（文件名用**中文数字**：代码图表三-…）。
-若 `scripts/fill_momentum_c<N>.js` 不存在，它会警告「总趋势列仍是机械标签、占位符未填」，
-此时照 `scripts/fill_momentum_c1.js` 写本图表的 TREND/MOM 两张表，再重跑本脚本。
+默认每次都联网取最新开奖；加 `--reuse-draws` 才复用本地开奖缓存。
 
 ## Pipeline（固定顺序，逐步执行）
 
@@ -52,8 +51,8 @@ $T = $env:TEMP
 & $node "$S\tiepan.js" --chart <N> --rows 300 --top 5 \
          --save-draws "$T\cN_draws.json" --out "$T\cN_report.md" --pack "$T\cN_pack.json"
 
-# 2) 填总趋势列 + 5 段势头总结（每个图表/批次一个脚本，仿照 fill_momentum_c1.js 写新的）
-& $node "$S\fill_momentum_c<N>.js"
+# 2) 填总趋势列 + 5 段势头总结（通用脚本，按当前 pack 现算）
+& $node "$S\fill_momentum.js" --chart <N>
 
 # 3) 末尾追加「哪些三代码组合在投注成功上在升温？」（脚本生成，不手写）
 & $node "$S\heat_report.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" \
@@ -100,8 +99,8 @@ $T = $env:TEMP
    只引用本批 pack 的数字；只在同批 TOP 5 之间做比较；收尾状态口径：
    末牌后空 3–10 期 = 正在延续，空更久 = 热度退去，0 期 = 牌还挂着。
    **总趋势列**：「前半句 + 后半句」词库，括号内三段数字原样保留，例如
-   「中段爆发 + 后段回落（1→5→3）」。仿照 `scripts/fill_momentum_c1.js` 写本批脚本，
-   并把脚本留在 `scripts/` 里。
+   「中段爆发 + 后段回落（1→5→3）」。`scripts/fill_momentum.js` 会按当前 pack 现算这两项；
+   若要更贴人味的措辞，可在它生成后手工改写报告里的势头段落（改完必须重跑 `verify.js`）。
 
 4. **自检。** `verify.js` 用另一套实现从 charts.json + draws 重算，逐格对账报告文本：
    铁牌榜 9 列、四张 6 列表的数值与排序口径、5 个组合块的「一、」与「三、明细」逐行命中代码、

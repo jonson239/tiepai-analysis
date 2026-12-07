@@ -111,7 +111,12 @@ function windowStats(flags, minStreak) {
   };
 }
 
-const cmpCombo = (x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+// 组合字典序：按 "A,B,C" 整串比较（与 verify.js 的排序校验口径一致）
+const cmpCombo = (x, y) => {
+  const a = x.join(',');
+  const b = y.join(',');
+  return a < b ? -1 : a > b ? 1 : 0;
+};
 
 function analyze(draws, chart, groups, minStreak) {
   const periods = draws.map((d) => d.expect);

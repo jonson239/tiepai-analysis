@@ -27,8 +27,7 @@ tiepai-analysis/
     verify.js              独立复算逐格对账（必须输出 ALL PASS）
     render_viz_page.js     渲染铁牌图谱 HTML
     serve.js               本地预览静态服务
-    fill_momentum_c1.js    各批次专用：填总趋势列 + 5 段势头总结（每批一个脚本）
-    fill_momentum_c3.js
+    fill_momentum.js       通用：填总趋势列 + 5 段势头总结（按当前 pack 现算，任何批次可用）
     build_charts.py        从 9 个《代码图表》docx 重建 data/charts.json（仅重建时需要 Python 3）
   data/
     charts.json            9 张代码图表的三号码组合映射（164 KB）
@@ -70,8 +69,10 @@ https://github.com/<你的账号>/tiepai-analysis
 ## 跑起来
 
 ```powershell
-# 完整批次（拉数 → 报告 → 升温章节 → 下注清单 → 校验 → 图谱页）
+# 完整批次（拉数 → 报告 → 势头总结 → 升温章节 → 下注清单 → 校验 → 图谱页）
 node scripts/run_batch.js --chart 3 --rows 300 --top 5 --out-dir "<输出目录>"
+# 离线重跑同一批数据（复用本地开奖缓存，不联网）
+node scripts/run_batch.js --chart 3 --rows 300 --top 5 --out-dir "<输出目录>" --reuse-draws
 ```
 
 - **解释器**：Node 18+，零第三方依赖。Windows 上若 PATH 里没有 node，可借用 MiniMax Code 自带的
