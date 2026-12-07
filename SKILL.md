@@ -7,6 +7,11 @@ description: |
 
 > 用户触发语：帮我分析这个代码图表的近300期的数据：代码图表N（N = 1..9 的代码图表编号）
 
+> **运行环境：仅桌面端（MiniMax Code）。** 本技能要在本机执行 Node 脚本、读写本地临时目录，
+> 并用内置 Browser 打开本地预览页做数值实测，这些都依赖桌面端宿主能力。云端会话没有本机
+> 文件系统与内置 Browser，跑不了这条流水线。因此在插件市场上架时「启用端」只勾 **桌面端**，
+> 不要勾云端。
+
 
 # Lottery 铁牌分析
 
@@ -48,26 +53,22 @@ $T = $env:TEMP
 
 ```powershell
 # 1) 拉数 + 统计 + 报告骨架（含 5 张榜单、5 个组合块、{{MOMENTUM_n}} 占位符）
-& $node "$S\tiepan.js" --chart <N> --rows 300 --top 5 \
-         --save-draws "$T\cN_draws.json" --out "$T\cN_report.md" --pack "$T\cN_pack.json"
+& $node "$S\tiepan.js" --chart <N> --rows 300 --top 5 --save-draws "$T\cN_draws.json" --out "$T\cN_report.md" --pack "$T\cN_pack.json"
 
 # 2) 填总趋势列 + 5 段势头总结（通用脚本，按当前 pack 现算）
 & $node "$S\fill_momentum.js" --chart <N>
 
 # 3) 末尾追加「哪些三代码组合在投注成功上在升温？」（脚本生成，不手写）
-& $node "$S\heat_report.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" \
-         --chart <N> --append-to "$T\cN_report.md"
+& $node "$S\heat_report.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" --chart <N> --append-to "$T\cN_report.md"
 
 # 4) 末尾追加「下注清单」（脚本生成，不手写）
-& $node "$S\bet_list.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" \
-         --chart <N> --append-to "$T\cN_report.md"
+& $node "$S\bet_list.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" --chart <N> --append-to "$T\cN_report.md"
 
 # 5) 独立复算逐格对账，必须 ALL PASS
 & $node "$S\verify.js" "$T\cN_report.md" "$T\cN_draws.json" --chart <N>
 
 # 6) 渲染可视化图谱页
-& $node "$S\render_viz_page.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" \
-         --out "<workspace>\代码图表<N>-<起期>-<止期>-铁牌图谱.html"
+& $node "$S\render_viz_page.js" --pack "$T\cN_pack.json" --draws "$T\cN_draws.json" --out "<workspace>\代码图表<N>-<起期>-<止期>-铁牌图谱.html"
 ```
 
 **关键坑**
