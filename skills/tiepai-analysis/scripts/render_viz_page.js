@@ -50,6 +50,17 @@ function main() {
   const perPeriod = draws.map((d) => drawnCodes(chart, left3(d), groups));
   const top = pack.top;
   const segs = pack.segments;
+  // 段边界换算成开奖数组下标：期号后 5 位不是数组下标，跨零点批次会整段错位
+  const idxOfExpect = new Map(draws.map((d, i) => [String(d.expect), i]));
+  const segsIdx = segs.map((s) => {
+    const startExp = String(s.start), endExp = String(s.end);
+    let a = idxOfExpect.has(startExp) ? idxOfExpect.get(startExp) : draws.findIndex((d) => String(d.expect) >= startExp);
+    let b = idxOfExpect.has(endExp) ? idxOfExpect.get(endExp) : draws.findIndex((d) => String(d.expect) >= endExp);
+    if (a < 0) a = 0;
+    if (b < 0) b = draws.length - 1;
+    if (b < a) b = a;
+    return { name: s.name, a, b, start: startExp, end: endExp };
+  });
 
   // 每个 TOP 组合的逐期命中个数 + 铁牌段
   const series = top.map((t) => {
@@ -64,7 +75,7 @@ function main() {
     const flags = hits.map((h) => h === 1 || h === 2);
     const tp = runSegments(flags, MIN_STREAK);
     const segOf = (i) => {
-      for (const s of segs) if (i >= Number(s.start.slice(-5)) && i <= Number(s.end.slice(-5))) return s.name;
+      for (const s of segsIdx) if (i >= s.a && i <= s.b) return s.name;
       return '';
     };
     return { combo: t.combo, hits, flags, tp, segOf, t };
@@ -95,8 +106,8 @@ function main() {
       svg += `<text class="tl-len" x="${(bx + bw / 2).toFixed(2)}" y="21" text-anchor="middle">${L}</text>`;
     }
     // 段分隔线（实线）
-    for (const sgm of segs) {
-      const idx = Number(sgm.start.slice(-5)) - Number(first) - 1;
+    for (const sgm of segsIdx) {
+      const idx = sgm.a - 1;
       if (idx <= 0) continue;
       const x = idx * cellW;
       svg += `<line class="tl-div" x1="${x.toFixed(2)}" y1="4" x2="${x.toFixed(2)}" y2="30" stroke="#a1a1aa" stroke-width="1"/>`;

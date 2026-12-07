@@ -189,7 +189,32 @@ function main() {
     });
   });
 
-  // 4. 占位符必须全部替换
+  // 4. 下注清单：代码方向必须真的踩在热代码上，且槽位与组合一致
+  const hotLine = lines.find((l) => l.includes('本批热代码'));
+  check(!!hotLine, '报告缺少「本批热代码」行，无法核对代码方向');
+  const hot = {};
+  if (hotLine) {
+    for (const part of hotLine.replace(/^.*：/, '').split('、')) {
+      const m = /^([ABC])=(\S+)$/.exec(part.trim().replace(/[。．.,，]/g, ''));
+      if (m) hot[m[1]] = m[2].split('/').filter((x) => x && x !== '无');
+    }
+  }
+  const slotIdx = { A: 0, B: 1, C: 2 };
+  for (const line of lines.filter((l) => /^\|\s*(?:\d+|避开)\s*\|/.test(l) && l.includes('踩在热代码'))) {
+    const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((s) => s.trim());
+    const combo = cells[1].split(',').map((s) => s.trim());
+    const m = /踩在热代码\s*(.+?)\s*上/.exec(cells[2] || '');
+    if (!m) continue;
+    for (const part of m[1].split('、')) {
+      const pm = /^([ABC])=(\d+)$/.exec(part.trim());
+      check(!!pm, `下注清单 ${combo.join(',')} 的代码方向「${part}」格式不对`);
+      if (!pm) continue;
+      check((hot[pm[1]] || []).includes(pm[2]), `下注清单 ${combo.join(',')} 称 ${pm[1]}=${pm[2]} 踩热代码，但 ${pm[1]} 组热代码里没有 ${pm[2]}`);
+      check(combo[slotIdx[pm[1]]] === pm[2], `下注清单 ${combo.join(',')} 的 ${pm[1]} 槽位实际是 ${combo[slotIdx[pm[1]]]}，与理由里的 ${pm[2]} 不一致`);
+    }
+  }
+
+  // 5. 占位符必须全部替换
   check(!/\{\{MOMENTUM/.test(text), '报告里还有未替换的 {{MOMENTUM_n}} 占位符');
 
   if (fails.length) {

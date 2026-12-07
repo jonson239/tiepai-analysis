@@ -96,10 +96,12 @@ function build(pack, rows, codeStats, tieTop, boards, topN = 5) {
     if (boardBits.length) clauses.push(boardBits.join('；'));
 
     const slots = ['A', 'B', 'C'];
-    const hit = slots.filter((s, i) => hotCodes[s].includes(c[i])).map((s, i) => `${s}=${c[i]}`);
+    const combo = c.split(',');            // c 是 '01,02,04' 拼接串，必须先归一成数组再按槽位取码
+    const hit = slots.filter((s, i) => hotCodes[s].includes(combo[i]))
+      .map((s) => `${s}=${combo[slots.indexOf(s)]}`);
     if (hit.length >= 2) {
       const hotBits = ['踩在热代码 ' + hit.join('、') + ' 上'];
-      if (c[0] === globalHot.code && globalHot.slot === 'A') hotBits.push(`A=${globalHot.code} 最热代码打头`);
+      if (combo[0] === globalHot.code && globalHot.slot === 'A') hotBits.push(`A=${globalHot.code} 最热代码打头`);
       clauses.push(hotBits.join('；'));
     }
     return clauses.join('；');
@@ -119,6 +121,8 @@ function build(pack, rows, codeStats, tieTop, boards, topN = 5) {
   L.push('## 下注清单');
   L.push('');
   L.push(`按「底池 → 排除退温 → 多榜在位 → 代码方向 → 看时机」五步从 ${rows.length} 个组合里筛出来的可下注清单（同批 ${first}-${last} 数据，不跨批次）。`);
+  L.push('');
+  L.push(`本批热代码（代码方向依据）：${['A', 'B', 'C'].map((s) => `${s}=${hotCodes[s].join('/') || '无'}`).join('、')}。`);
   L.push('');
   L.push('| 优先级 | 组合 | 理由 |');
   L.push('| :---: | :--- | :--- |');

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "lottery-tiepai-analyst",
   "displayName": "彩票三代码铁牌分析",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "拉取哈希分分彩最近 300 期开奖，套用指定代码图表的三号码组合映射，统计 64 个三代码组合的下注成败与铁牌（连续成功 ≥6 期），输出 5 张榜单、TOP5 铁牌报告、升温章节、下注清单与可视化图谱页。",
   "author": "奥斯卡",
   "icon": "icon.png",
