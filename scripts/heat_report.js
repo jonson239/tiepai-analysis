@@ -80,11 +80,17 @@ function compute(packPath, drawsPath, chartNo, minStreak = 6) {
     const si = SLOT_IDX[slot];
     codeStats[slot] = members[slot].slice().sort().map((code) => {
       const sub = rows.filter((x) => x.combo[si] === code);
-      const avg = (w) => sub.reduce((s, x) => s + x['s' + w], 0) / (sub.length * w);
+      // 代码层平均成功率：直接平均组合层已按实际窗口长度(min(w,n))算好的 r 字段，
+      // 分母口径与组合层完全一致；短批次(实际期数 < w)时不会因固定除以 w 而虚高升温
+      const avg = (w) => {
+        const vals = sub.map((x) => x['r' + w]).filter((v) => typeof v === 'number' && isFinite(v));
+        return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+      };
       const d = avg(30) - avg(300);
       return {
         slot, code, r300: avg(300), r100: avg(100), r50: avg(50), r30: avg(30), d,
         n_warm: sub.filter((x) => x.d > 0).length, n_total: sub.length,
+        sample: { w300: Math.min(300, n), w100: Math.min(100, n), w50: Math.min(50, n), w30: Math.min(30, n) },
       };
     });
   }
@@ -115,6 +121,8 @@ const cname = (combo) => combo.join(', ');
 
 function build(pack, rows, codeStats, tieTop, boards) {
   const L = [];
+  const nActual = (pack.periods && pack.periods.count) || rows.length;
+  const w300 = Math.min(300, nActual), w100 = Math.min(100, nActual), w50 = Math.min(50, nActual), w30 = Math.min(30, nActual);
   const first = pack.periods.first.slice(-5);
   const last = pack.periods.last.slice(-5);
 
@@ -148,7 +156,7 @@ function build(pack, rows, codeStats, tieTop, boards) {
     const items = warmOther.slice(0, 5).map((r) => {
       let extra = '';
       if (r.t30) extra = `，近30 有 ${r.t30} 个铁牌含 ${r.m30} 期`;
-      return `${cname(r.combo)}（${pc(r.r300)}→${pc(r.r30)}，${pt(r.d)}，近30 成功 ${r.s30}/30${extra}）`;
+      return `${cname(r.combo)}（${pc(r.r300)}→${pc(r.r30)}，${pt(r.d)}，近30 成功 ${r.s30}/${w30}${extra}）`;
     });
     L.push('其余明显升温但中间有波动的：' + items.join('、') + '。');
     L.push('');
@@ -166,6 +174,8 @@ function build(pack, rows, codeStats, tieTop, boards) {
   L.push('### 结构很干净：是代码在轮动，不是随机');
   L.push('');
   L.push(`把 ${nPerCode} 个组合按 A/B/C 每个代码的平均成功率拆开看，升温不是巧合：`);
+  L.push('');
+  L.push(`（窗口实际 ${nActual} 期；各窗有效样本量：300 窗 ${w300} 期、100 窗 ${w100} 期、50 窗 ${w50} 期、30 窗 ${w30} 期，代码层与组合层同口径。）`);
   L.push('');
   L.push(`- **${hot.slot} 组 ${hot.code} 最热**：全窗口 ${pc(hot.r300)} → 近30 期 ${pc(hot.r30)}，**${pt(hot.d)}**；${hot.slot} 组 ${nPerCode} 个组合里 **${hot.n_warm}** 个近30期都在升温。`);
   L.push(`- ${secondSlots.sort((a, b) => hotPerSlot[b].d - hotPerSlot[a].d).map((s) => `${s} 组 ${hotPerSlot[s].code} ${pt(hotPerSlot[s].d)}`).join('、')} 次之。`);

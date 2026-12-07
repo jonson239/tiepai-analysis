@@ -94,11 +94,12 @@ function main() {
     };
   }
 
+  // 固定三段，与 tiepan.js 的 segmentBounds 口径一致（短批次时后段为空段但仍占一列）
   const segsBounds = [];
   const frontEnd = Math.min(100, n), midEnd = Math.min(200, n);
   segsBounds.push(['前段', 0, frontEnd]);
-  if (midEnd > frontEnd) segsBounds.push(['中段', frontEnd, midEnd]);
-  if (n > midEnd) segsBounds.push(['后段', midEnd, n]);
+  segsBounds.push(['中段', frontEnd, midEnd]);
+  segsBounds.push(['后段', midEnd, n]);
 
   const fails = [];
   const check = (cond, msg) => { if (!cond) fails.push(msg); };

@@ -29,13 +29,11 @@ const n = draws.length;
 const expectIndex = new Map(draws.map((d, i) => [d.expect, i]));
 const short = (s) => String(s).slice(-5);
 
+// 固定三段，与 tiepan.js / verify.js 口径一致（短批次时后段为空段但仍占一列）
 function segBounds(total) {
   const frontEnd = Math.min(100, total);
   const midEnd = Math.min(200, total);
-  const out = [['前段', 0, frontEnd]];
-  if (midEnd > frontEnd) out.push(['中段', frontEnd, midEnd]);
-  if (total > midEnd) out.push(['后段', midEnd, total]);
-  return out;
+  return [['前段', 0, frontEnd], ['中段', frontEnd, midEnd], ['后段', midEnd, total]];
 }
 const BOUNDS = segBounds(n);
 function segNameOf(idx) {
