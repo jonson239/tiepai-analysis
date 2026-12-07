@@ -317,9 +317,24 @@ function parseArgs(argv) {
   return a;
 }
 
+// 铁牌门槛口径：命令行优先，其次批次 pack 里的 min_streak，最后才回落到默认 6
+function resolveMinStreak(args) {
+  if (args['min-streak']) {
+    const v = Number(args['min-streak']);
+    if (v > 0) return v;
+  }
+  if (args.pack) {
+    try {
+      const p = JSON.parse(fs.readFileSync(args.pack, 'utf8'));
+      if (p && p.min_streak) return Number(p.min_streak);
+    } catch (e) { /* pack 读不到就回落到默认 */ }
+  }
+  return 6;
+}
+
 function main() {
   const args = parseArgs(process.argv);
-  const res = compute(args.pack, args.draws, Number(args.chart), Number(args['min-streak'] || 6));
+  const res = compute(args.pack, args.draws, Number(args.chart), resolveMinStreak(args));
   const md = build(res.pack, res.rows, res.codeStats, res.tieTop, res.boards);
   if (args.out) { fs.writeFileSync(args.out, md + '\n', 'utf8'); console.log(`heat -> ${args.out}`); }
   if (args['append-to']) { fs.appendFileSync(args['append-to'], '\n' + md + '\n', 'utf8'); console.log(`appended -> ${args['append-to']}`); }
@@ -327,4 +342,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { compute, build, pc, pt, cname };
+module.exports = { compute, build, pc, pt, cname, resolveMinStreak };

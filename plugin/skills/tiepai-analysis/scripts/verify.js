@@ -6,7 +6,22 @@ const path = require('path');
 
 const SKILL_ROOT = path.resolve(__dirname, '..');
 const CHARTS_PATH = path.join(SKILL_ROOT, 'data', 'charts.json');
-const MIN_STREAK = 6;
+const DEFAULT_MIN_STREAK = 6;
+
+// 铁牌门槛口径：命令行 --min-streak 优先，其次 --pack 里的 min_streak，最后回落默认
+function resolveMinStreak(args) {
+  if (args['min-streak']) {
+    const v = Number(args['min-streak']);
+    if (v > 0) return v;
+  }
+  if (args.pack) {
+    try {
+      const p = JSON.parse(fs.readFileSync(args.pack, 'utf8'));
+      if (p && p.min_streak) return Number(p.min_streak);
+    } catch (e) { /* pack 读不到就回落到默认 */ }
+  }
+  return DEFAULT_MIN_STREAK;
+}
 
 function left3(draw) {
   return String(draw.opennumber).split(',').map((s) => s.trim()).filter((s) => s !== '').slice(0, 3).join('');
@@ -54,6 +69,7 @@ function main() {
   const drawsPath = args._[1];
   const chartNo = Number(args.chart);
   const pstyle = args['period-style'] || 'short';
+  const MIN_STREAK = resolveMinStreak(args);
 
   const text = fs.readFileSync(reportPath, 'utf8');
   const draws = JSON.parse(fs.readFileSync(drawsPath, 'utf8'));
@@ -188,6 +204,11 @@ function main() {
       }
     });
   });
+
+  // 3.5 报告声明的铁牌门槛必须与本次复算门槛一致
+  const thr = /铁牌门槛：连续成功 ≥ (\d+) 期/.exec(text);
+  check(!!thr, '报告缺少「铁牌门槛」声明行');
+  if (thr) check(Number(thr[1]) === MIN_STREAK, `报告声明铁牌门槛 ${thr[1]} 期 ≠ 本次复算门槛 ${MIN_STREAK} 期`);
 
   // 4. 下注清单：代码方向必须真的踩在热代码上，且槽位与组合一致
   const hotLine = lines.find((l) => l.includes('本批热代码'));

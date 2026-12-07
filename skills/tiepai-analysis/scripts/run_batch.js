@@ -25,6 +25,7 @@ if (!chart || chart < 1 || chart > 9) {
 }
 const rows = Number(args.rows || 300);
 const top = Number(args.top || 5);
+const minStreak = Number(args['min-streak'] || 6);   // 铁牌门槛：整条流水线统一口径
 const outDir = args['out-dir'] || process.cwd();
 const reuse = args['reuse-draws'] === 'true';
 
@@ -39,7 +40,7 @@ const run = (script, a) => {
 
 // 1) 拉数 + 统计 + 报告骨架
 const tiepanArgs = ['--chart', String(chart), '--rows', String(rows), '--top', String(top),
-  '--out', report, '--pack', pack];
+  '--min-streak', String(minStreak), '--out', report, '--pack', pack];
 // 默认每次都联网取最新开奖；--reuse-draws 才复用本地文件。
 // 两种情况都写 --save-draws，保证 draws 文件里的期数与报告窗口完全一致（verify 会按文件复算）。
 if (reuse && fs.existsSync(draws)) tiepanArgs.push('--draws-file', draws);
@@ -57,12 +58,12 @@ if (fs.existsSync(fill)) {
 }
 
 // 3) 升温章节 + 4) 下注清单
-run('heat_report.js', ['--pack', pack, '--draws', draws, '--chart', String(chart), '--append-to', report]);
-run('bet_list.js', ['--pack', pack, '--draws', draws, '--chart', String(chart), '--append-to', report]);
+run('heat_report.js', ['--pack', pack, '--draws', draws, '--chart', String(chart), '--min-streak', String(minStreak), '--append-to', report]);
+run('bet_list.js', ['--pack', pack, '--draws', draws, '--chart', String(chart), '--min-streak', String(minStreak), '--append-to', report]);
 
 // 5) 独立复算逐格对账
 const verify = execFileSync(process.execPath, [path.join(SCRIPTS, 'verify.js'), report, draws,
-  '--chart', String(chart)], { encoding: 'utf8' });
+  '--chart', String(chart), '--pack', pack, '--min-streak', String(minStreak)], { encoding: 'utf8' });
 console.log(verify.trim());
 if (!/ALL PASS/.test(verify)) {
   console.error('ERROR: 校验未通过，先修报告再交付。');
@@ -83,7 +84,7 @@ for (const f of fs.readdirSync(outDir)) {
     console.log('removed old page -> ' + f);
   }
 }
-run('render_viz_page.js', ['--pack', pack, '--draws', draws, '--out', pagePath]);
+run('render_viz_page.js', ['--pack', pack, '--draws', draws, '--min-streak', String(minStreak), '--out', pagePath]);
 
 console.log('');
 console.log('report -> ' + report);

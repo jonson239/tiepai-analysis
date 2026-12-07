@@ -6,7 +6,6 @@ const path = require('path');
 
 const SKILL_ROOT = path.resolve(__dirname, '..');
 const CHARTS_PATH = path.join(SKILL_ROOT, 'data', 'charts.json');
-const MIN_STREAK = 6;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -50,6 +49,7 @@ function main() {
   const perPeriod = draws.map((d) => drawnCodes(chart, left3(d), groups));
   const top = pack.top;
   const segs = pack.segments;
+  const MIN_STREAK = Number(pack.min_streak || 6);   // 与生成/复算同口径：读批次 pack 里的门槛
   // 段边界换算成开奖数组下标：期号后 5 位不是数组下标，跨零点批次会整段错位
   const idxOfExpect = new Map(draws.map((d, i) => [String(d.expect), i]));
   const segsIdx = segs.map((s) => {

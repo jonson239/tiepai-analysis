@@ -25,7 +25,9 @@ description: |
   用户没指定就问，不要默认取 1。
 - **期数**（默认 300 期）。
 - **TOP N**（默认 5）。
-- **铁牌门槛**（默认连续成功 ≥ 6 期）。
+- **铁牌门槛**（默认连续成功 ≥ 6 期）。门槛是批次级口径：`run_batch.js --min-streak N` 一次传到底，
+  `tiepan.js` 把它写进 `pack.min_streak`，升温章节、下注清单、独立校验、图谱页都从 pack（或同一参数）读取，
+  不再各自默认或写死 6；报告首行也会写明「铁牌门槛：连续成功 ≥ N 期」，校验器会比对这行。
 
 其余参数（分组 A/B/C、铁牌定义、期数分段）由本技能固定，不随用户变化。
 
@@ -192,8 +194,8 @@ $T = $env:TEMP                 # 任意可写目录（云端用工作区目录�
   ≤100 期只有前段，≤200 期只有前段+中段，空后段该列填 0。
 - **期号跨天**：`expect` = `YYYYMMDD` + 当日分钟数，跨零点时序号会跳回；期号字符串仍唯一可排序，
   统计不受影响，但别把 `【隔X期】` 算成字符串差值。
-- **用户要求改铁牌门槛或分段规则**：`--min-streak` 改门槛；改分段规则要改脚本，
-  并同步更新 `references/output-format.md`。
+- **用户要求改铁牌门槛或分段规则**：`--min-streak N` 改门槛（整条流水线统一生效，校验用同一门槛独立复算）；
+  改分段规则要改脚本，并同步更新 `references/output-format.md`。
 - **Browser 报 `SKILL_REQUIRED`**：先单独调用 `skill(name='browser-use:control-in-app-browser')`，
   再调 `mcp_browser`。上下文压缩后技能凭证失效，需重新加载一次。
 - **`mcp__mcode-browser__*` 报 `install_extension`**：那是 Chrome 扩展通道；改用内置

@@ -160,11 +160,13 @@ function successBoards(flagsByCombo, combos, minStreak, n, windows) {
   return out;
 }
 
-function render(periods, tops, segs, topN, pstyle) {
+function render(periods, tops, segs, topN, pstyle, minStreak) {
   const P = (s) => (pstyle === 'short' ? s.slice(-5) : s);
   const out = [];
   const A = (s) => out.push(s);
   A(`${periods.length} 期（${P(periods[0])}-${P(periods[periods.length - 1])}）三代码组合铁牌统计 · TOP ${topN}`);
+  A('');
+  A(`铁牌门槛：连续成功 ≥ ${minStreak} 期（同一门槛贯穿榜单、升温、下注清单、校验与图谱页）`);
   A('');
   A('📊 铁牌总数 TOP5');
   A('');
@@ -301,7 +303,7 @@ async function main() {
     return L.join('\n');
   };
 
-  const head = render(periods, results.slice(0, topN), segs, topN, pstyle).split('\n');
+  const head = render(periods, results.slice(0, topN), segs, topN, pstyle, minStreak).split('\n');
   const insertAt = head.findIndex((l) => l.startsWith(' 第 1 名'));
   const boardsMd = [
     '', `📊 300期总投注成功次数 TOP ${topN}`, '', boardTable(boards[300]), '',

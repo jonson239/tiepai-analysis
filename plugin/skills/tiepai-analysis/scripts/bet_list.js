@@ -161,7 +161,7 @@ function parseArgs(argv) {
 
 function main() {
   const args = parseArgs(process.argv);
-  const res = HR.compute(args.pack, args.draws, Number(args.chart), Number(args['min-streak'] || 6));
+  const res = HR.compute(args.pack, args.draws, Number(args.chart), HR.resolveMinStreak(args));
   const md = build(res.pack, res.rows, res.codeStats, res.tieTop, res.boards, Number(args.top || 5));
   if (args.out) { fs.writeFileSync(args.out, md + '\n', 'utf8'); console.log(`bet -> ${args.out}`); }
   if (args['append-to']) { fs.appendFileSync(args['append-to'], '\n' + md + '\n', 'utf8'); console.log(`appended -> ${args['append-to']}`); }
