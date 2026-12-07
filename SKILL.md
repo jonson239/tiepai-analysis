@@ -7,10 +7,10 @@ description: |
 
 > 用户触发语：帮我分析这个代码图表的近300期的数据：代码图表N（N = 1..9 的代码图表编号）
 
-> **运行环境：仅桌面端（MiniMax Code）。** 本技能要在本机执行 Node 脚本、读写本地临时目录，
-> 并用内置 Browser 打开本地预览页做数值实测，这些都依赖桌面端宿主能力。云端会话没有本机
-> 文件系统与内置 Browser，跑不了这条流水线。因此在插件市场上架时「启用端」只勾 **桌面端**，
-> 不要勾云端。
+> **运行环境：Node 18+，不依赖任何桌面端专属能力。** 流水线全部是零第三方依赖的
+> Node 脚本，只需要「能执行 node + 有可写临时目录 + 能访问 api.qkltj.com」三件事，
+> 桌面端与云端会话都能跑。内置 Browser 实测只是可选的加分项（见第 6 步），没有 Browser
+> 也不影响交付与验收。
 
 
 # Lottery 铁牌分析
@@ -26,18 +26,31 @@ description: |
 
 其余参数（分组 A/B/C、铁牌定义、期数分段）由本技能固定，不随用户变化。
 
-## Runtime（本机）
+## Runtime
 
 整条流水线是 **Node 版**（零第三方依赖，Node 18+）。解释器用 PATH 里的 `node`：
 
 ```powershell
-$node = 'node'                 # 本机 PATH 无 node 时可借用 Electron：
+$node = 'node'                 # 桌面端若 PATH 无 node，可借用 Electron：
                                           # $env:ELECTRON_RUN_AS_NODE='1'; $node = '<MiniMax Code.exe>'
 $S = '<skill-root>/scripts'    # skill-root = 本 SKILL.md 所在目录
-$T = $env:TEMP
+$T = $env:TEMP                 # 任意可写目录（云端用工作区目录即可）
 ```
 
-不要申请安装 Python。若本机没有 `node`，直接借用 MiniMax Code 自带的 Electron 作为 Node 解释器即可，无需安装任何系统软件。
+不要申请安装 Python。
+
+### 云端可用性说明（云端上架时用）
+
+云端会话只要满足下面三条就能跑完整条流水线，**不需要桌面端专属能力**：
+
+1. 运行时里有 **Node 18+**（`node --version` 可验证）；
+2. 有**可写目录**放中间产物（`c3_pack.json` / `c3_draws.json` / `c3_report.md`）；
+3. 能**访问** `https://api.qkltj.com/api/draw-result?code=6001&rows=N`（拉开奖数据）。
+
+云端验收流程与桌面端一致：跑 `scripts/run_batch.js --chart <N> --rows 300 --top 5 --out-dir <目录>`，
+看到 `ALL PASS`（报告逐格对账）与 `self-check OK`（图表页结构自检）即视为通过；
+两项都是脚本自带的校验，不依赖 Browser 截图。图表页是静态 HTML，用户自行用浏览器打开即可预览，
+云端会话若提供内置 Browser 可再补一次人工实测，没有也不影响交付。
 
 ## 一键运行（推荐入口）
 
@@ -109,11 +122,12 @@ $T = $env:TEMP
 
 5. **把最终报告直接发在对话框里。** 报告全文一次性贴出，不要只给摘要或只给文件路径。
 
-6. **渲染并实测图表页。** `render_viz_page.js` 会输出 self-check（标题/无 emoji/
+6. **渲染并（可选）实测图表页。** `render_viz_page.js` 会输出 self-check（标题/无 emoji/
    无 Inter·Roboto·Arial/强调色 #10b981/五强速览/段分隔实线/空档虚线/时间轴组标签/
-   末区块为「段成功率走势」）。再用内置 Browser 打开本地预览做实测：
-   `scripts/serve.js <目录> <端口>` 起静态服务 → `mcp_browser` 的 `run_script` 读
-   `h2` 与 `table tbody tr`，核对区块顺序与数值、确认 console 无 error。
+   末区块为「段成功率走势」），**这一项自检就是交付门槛**。如果当前环境提供内置 Browser，
+   再补一次人工实测：`scripts/serve.js <目录> <端口>` 起静态服务 → `mcp_browser` 的
+   `run_script` 读 `h2` 与 `table tbody tr`，核对区块顺序与数值、确认 console 无 error；
+   没有 Browser 的环境（例如云端）跳过这一步即可，不影响交付。
 
 ## Output contract
 

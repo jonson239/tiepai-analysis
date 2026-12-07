@@ -64,8 +64,10 @@ https://github.com/<你的账号>/tiepai-analysis
 - 公开仓库根地址：`https://github.com/<你的账号>/tiepai-analysis`
 - Plugin 子目录：留空即可（根目录就是 Plugin 包）；若表单必填，填 `plugin` 也可以
 
-「启用端」只勾 **桌面端**。本技能要在本机跑 Node 脚本、读写本地文件，依赖 Desktop 宿主能力；
-官方审核明确要求这类包不要选云端投递（声明 Desktop 能力却投云端会被驳回）。
+「启用端」可勾 **桌面端 + 云端**：整条流水线是零第三方依赖的 Node 脚本，只需要「Node 18+ +
+可写目录 + 能访问 api.qkltj.com」，不依赖任何桌面端专属能力（内置 Browser 实测只是可选加分项）。
+云端侧的验收流程写在 `SKILL.md` 的「云端可用性说明」一节：跑 `run_batch.js` 拿到
+`ALL PASS` 与 `self-check OK` 即通过。
 
 ## 跑起来
 
