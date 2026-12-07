@@ -194,6 +194,9 @@ $T = $env:TEMP                 # 任意可写目录（云端用工作区目录�
   ≤100 期只有前段，≤200 期只有前段+中段，空后段该列填 0。
 - **期号跨天**：`expect` = `YYYYMMDD` + 当日分钟数，跨零点时序号会跳回；期号字符串仍唯一可排序，
   统计不受影响，但别把 `【隔X期】` 算成字符串差值。
+- **`verify.js` 报「报告缺少「本批热代码」行 / 缺少「铁牌门槛」声明行」**：这两行由 `bet_list.js` 与
+  `tiepan.js` 生成，旧版本报告里没有；请用当前流水线重跑一遍（`run_batch.js` 会先写门槛声明、再追加下注清单），
+  不要拿旧报告直接校验。
 - **用户要求改铁牌门槛或分段规则**：`--min-streak N` 改门槛（整条流水线统一生效，校验用同一门槛独立复算）；
   改分段规则要改脚本，并同步更新 `references/output-format.md`。
 - **Browser 报 `SKILL_REQUIRED`**：先单独调用 `skill(name='browser-use:control-in-app-browser')`，
